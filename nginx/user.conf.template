@@ -10,6 +10,9 @@ server {
     include /etc/nginx/conf.d/proxy.inc;
   }
 
+  # the assistant; written at start by chat.sh from CHATBOT_URL (404 when unset)
+  include /etc/nginx/conf.d/chat.inc;
+
   # file names carry a content hash, so they never change
   location /assets/ {
     expires 1y;

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import logoUrl from "./assets/logo.png";
 import markUrl from "./assets/mark.png";
+import { cn } from "./cn";
 import { Alert, Button, Field, Input } from "./components";
 
 /** The Template7 symbol, for small places (headers, sidebar). */
@@ -68,11 +69,14 @@ export function AppShell({ title, nav, user, onLogout, children }: {
 }
 
 /** AppShell with the navigation down the left side. */
-export function SidebarShell({ title, nav, user, onLogout, children }: {
+export function SidebarShell({ title, nav, user, onLogout, aside, asideOpen = true, children }: {
   title: string;
   nav: ReactNode;
   user?: ReactNode;
   onLogout(): void;
+  /** A panel docked on the right (e.g. the assistant). Kept mounted while closed, so its state survives. */
+  aside?: ReactNode;
+  asideOpen?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -91,6 +95,11 @@ export function SidebarShell({ title, nav, user, onLogout, children }: {
       <main className="min-w-0 flex-1">
         <div className="mx-auto max-w-6xl space-y-6 px-6 py-6">{children}</div>
       </main>
+      {aside && (
+        <aside className={cn("sticky top-0 h-screen w-96 shrink-0 border-l border-neutral-800 bg-neutral-950", !asideOpen && "hidden")}>
+          {aside}
+        </aside>
+      )}
     </div>
   );
 }

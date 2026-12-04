@@ -34,6 +34,12 @@ pnpm dev:admin           # http://localhost:5181
 
 The dev server forwards `/api` (and in the admin app `/admin/v1`) to the backend, because the backend sends no CORS headers. Point it elsewhere with `BACKEND_URL=http://host:port pnpm dev:user`.
 
+The user app also forwards `/chat` to the [assistant](https://github.com/Template7/chatbot) on `http://localhost:8090` (`CHATBOT_URL` overrides). Without it running, the Assistant panel says it's unavailable and the rest of the app works as usual.
+
+### Assistant
+
+**✦ Assistant** in the user app's sidebar opens a chat panel on the right. The conversation stays while you move between pages. The assistant answers from the user's own wallets, history and requests. It can also prepare a transfer, deposit request or withdraw request, which appears as a card with **Confirm** and **Discard**. The app sends the real request (a transfer carries an idempotency key) only when the user confirms. The chatbot itself never moves money.
+
 Users are created in the admin app; a new user signs in after an admin sets them to `activated` (or activates them with their code).
 
 ```sh
@@ -75,4 +81,4 @@ docker build --build-arg APP=admin -t template7-frontend-admin .
 docker run -p 8080:8080 -e BACKEND_URL=http://host.docker.internal:18080 template7-frontend-admin
 ```
 
-nginx serves the app with a strict Content-Security-Policy, caches hashed assets for a year, forwards `/api` (and `/admin/v1` in the admin image) to `BACKEND_URL` (default `http://backend:18080`), and answers `/healthz`.
+nginx serves the app with a strict Content-Security-Policy, caches hashed assets for a year, forwards `/api` (and `/admin/v1` in the admin image) to `BACKEND_URL` (default `http://backend:18080`), and answers `/healthz`. In the user image, `/chat` streams to `CHATBOT_URL` (e.g. `http://chatbot:8090`). When `CHATBOT_URL` is unset, `/chat` answers 404, so the image still starts where the assistant isn't deployed.

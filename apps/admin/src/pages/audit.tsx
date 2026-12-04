@@ -35,11 +35,11 @@ export function AuditPage() {
             <Table head={["Time", "Action", "Admin", "Target", "Detail"]}>
               {rows.map((a) => (
                 <tr key={a.id}>
-                  <Td className="text-slate-500">{formatTime(a.createdAt)}</Td>
+                  <Td className="text-neutral-400">{formatTime(a.createdAt)}</Td>
                   <Td><Badge tone="blue">{a.action}</Badge></Td>
                   <Td className="font-mono text-xs">{a.actorId}</Td>
                   <Td className="font-mono text-xs">{a.targetId}</Td>
-                  <Td className="max-w-md truncate font-mono text-xs text-slate-500">{a.detail ? JSON.stringify(a.detail) : ""}</Td>
+                  <Td className="max-w-md truncate font-mono text-xs text-neutral-400">{a.detail ? JSON.stringify(a.detail) : ""}</Td>
                 </tr>
               ))}
             </Table>

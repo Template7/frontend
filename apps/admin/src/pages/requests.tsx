@@ -80,14 +80,14 @@ function RequestList({ kind, status }: { kind: Kind; status: Status }) {
           <Table head={["Created", "User", "Wallet", "Amount", "Note", "Status", ""]}>
             {rows.map((r) => (
               <tr key={r.id}>
-                <Td className="text-slate-500">{formatTime(r.createdAt)}</Td>
+                <Td className="text-neutral-400">{formatTime(r.createdAt)}</Td>
                 <Td className="font-mono text-xs" >{shortId(r.userId)}</Td>
                 <Td className="font-mono text-xs">{shortId(r.walletId)}</Td>
                 <Td className="tabular-nums font-medium">{formatAmount(r.amount, r.currency)}</Td>
-                <Td className="max-w-56 truncate text-slate-500">{r.note}</Td>
+                <Td className="max-w-56 truncate text-neutral-400">{r.note}</Td>
                 <Td>
                   <StatusBadge status={r.status} />
-                  {r.reviewNote && <div className="mt-0.5 max-w-40 truncate text-xs text-slate-500">{r.reviewNote}</div>}
+                  {r.reviewNote && <div className="mt-0.5 max-w-40 truncate text-xs text-neutral-400">{r.reviewNote}</div>}
                 </Td>
                 <Td className="space-x-2 text-right">
                   {r.status === "pending" && (

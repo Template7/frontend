@@ -1,0 +1,14 @@
+{
+  "name": "template7-frontend",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev:user": "pnpm --filter @t7/user dev",
+    "dev:admin": "pnpm --filter @t7/admin dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "gen:api": "pnpm --filter @t7/api gen"
+  }
+}

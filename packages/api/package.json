@@ -1,0 +1,21 @@
+{
+  "name": "@t7/api",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "gen": "swagger2openapi ${SWAGGER:-https://raw.githubusercontent.com/Template7/backend/develop/docs/swagger.json} -o openapi.json && openapi-typescript openapi.json -o src/schema.d.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "swagger2openapi": "^7.0.8",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -113,7 +113,7 @@ export function DashboardPage() {
               actions={
                 <label className="flex items-center gap-2 text-sm whitespace-nowrap text-neutral-400">
                   Shown in
-                  <Select value={unit} onChange={(e) => setUnit(e.target.value as Currency)} className="w-24 py-1">
+                  <Select dense value={unit} onChange={(e) => setUnit(e.target.value as Currency)} className="w-24">
                     {CURRENCIES.map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}
                   </Select>
                 </label>

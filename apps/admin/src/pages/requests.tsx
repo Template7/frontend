@@ -13,7 +13,7 @@ export function RequestsPage() {
     <>
       <PageTitle
         actions={
-          <Select value={status} onChange={(e) => setStatus(e.target.value as Status)} className="w-40">
+          <Select dense value={status} onChange={(e) => setStatus(e.target.value as Status)} className="w-40">
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>

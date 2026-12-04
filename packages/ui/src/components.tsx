@@ -39,8 +39,33 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return <input className={cn(fieldStyles, className)} {...props} />;
 }
 
-export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(fieldStyles, className)} {...props} />;
+/**
+ * A native select with its own chevron, so text and arrow sit the same in every browser.
+ * className sizes the box (e.g. a width); dense is the small size for toolbars and tables.
+ */
+export function Select({ className, dense, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { dense?: boolean }) {
+  return (
+    <div className={cn("relative", className)}>
+      <select
+        className={cn(
+          "block w-full appearance-none rounded-md border-0 bg-neutral-900 pr-8 ring-1 ring-neutral-700 ring-inset",
+          "focus:ring-2 focus:ring-neutral-400 focus:outline-none disabled:opacity-50",
+          "text-sm", dense ? "h-8 pl-2.5" : "h-9 pl-3",
+        )}
+        {...props}
+      />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-neutral-400"
+      >
+        <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -62,7 +87,7 @@ export function Card({ title, actions, className, children }: {
   return (
     <section className={cn("rounded-lg bg-neutral-900 shadow-sm ring-1 ring-neutral-800", className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-4 border-b border-neutral-800 px-5 py-3">
+        <header className="flex h-12 items-center justify-between gap-4 border-b border-neutral-800 px-5">
           <h2 className="text-sm font-semibold text-neutral-100">{title}</h2>
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </header>

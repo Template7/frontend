@@ -73,7 +73,8 @@ export function UsersPage() {
                       aria-label={`Status of ${u.username}`}
                       value={u.status}
                       disabled={setStatus.isPending}
-                      className="w-32 py-1 text-xs"
+                      dense
+                      className="w-32"
                       onChange={(e) => {
                         const status = e.target.value as Status;
                         if (confirm(`Set ${u.username} to ${status}?`)) setStatus.mutate({ userId: u.userId ?? "", status });

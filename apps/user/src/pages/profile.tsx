@@ -73,7 +73,7 @@ export function ProfilePage() {
           </Card>
 
           <Card title="Sessions">
-            <p className="mb-4 text-sm text-slate-600">Sign out on every device, including this one.</p>
+            <p className="mb-4 text-sm text-neutral-400">Sign out on every device, including this one.</p>
             {logoutAll.error && <div className="mb-4"><Alert>{errorMessage(logoutAll.error)}</Alert></div>}
             <Button variant="danger" disabled={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
               Sign out everywhere
@@ -88,7 +88,7 @@ export function ProfilePage() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex gap-4">
-      <dt className="w-20 text-slate-500">{label}</dt>
+      <dt className="w-20 text-neutral-400">{label}</dt>
       <dd>{children}</dd>
     </div>
   );

@@ -1,6 +1,7 @@
 import { errorMessage, unwrap, type AdminUser } from "@t7/api";
 import { Alert, Badge, Button, Card, Empty, Field, formatTime, formFields, Input, Loadable, LoadMore, PageTitle, Select, Table, Td } from "@t7/ui";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { client } from "../api";
 
@@ -8,6 +9,7 @@ type Status = "activated" | "initialized" | "blocked";
 
 export function UsersPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   // an activation code is shown once; the user needs it to activate the account
   const [notice, setNotice] = useState<string | null>(null);
   const users = useInfiniteQuery({
@@ -51,10 +53,20 @@ export function UsersPage() {
           {rows.length === 0 ? <Empty>No users.</Empty> : (
             <Table head={["Username", "Nickname", "Email", "Role", "Status", "Created", ""]}>
               {rows.map((u) => (
-                <tr key={u.userId}>
-                  <Td className="font-medium">{u.username}</Td>
+                <tr
+                  key={u.userId}
+                  className="cursor-pointer hover:bg-neutral-800/50"
+                  onClick={(e) => {
+                    // the row opens the user, except on its own controls
+                    if ((e.target as HTMLElement).closest("a, button, select")) return;
+                    void navigate({ to: "/users/$userId", params: { userId: u.userId ?? "" } });
+                  }}
+                >
+                  <Td className="font-medium">
+                    <Link to="/users/$userId" params={{ userId: u.userId ?? "" }} className="hover:underline">{u.username}</Link>
+                  </Td>
                   <Td>{u.nickname}</Td>
-                  <Td className="text-slate-500">{u.email}</Td>
+                  <Td className="text-neutral-400">{u.email}</Td>
                   <Td>{u.role === "admin" ? <Badge tone="blue">admin</Badge> : u.role}</Td>
                   <Td>
                     <Select
@@ -72,7 +84,7 @@ export function UsersPage() {
                       <option value="blocked">blocked</option>
                     </Select>
                   </Td>
-                  <Td className="text-slate-500">{formatTime(u.createdAt)}</Td>
+                  <Td className="text-neutral-400">{formatTime(u.createdAt)}</Td>
                   <Td className="space-x-2 text-right">
                     {u.status === "initialized" && (
                       <Button size="sm" variant="secondary" disabled={reissue.isPending} onClick={() => reissue.mutate(u)}>
@@ -81,8 +93,7 @@ export function UsersPage() {
                     )}
                     <Button
                       size="sm"
-                      variant="ghost"
-                      className="text-red-600"
+                      variant="dangerGhost"
                       disabled={remove.isPending}
                       onClick={() => confirm(`Delete ${u.username}? Only a user with no money can be deleted.`) && remove.mutate(u.userId ?? "")}
                     >

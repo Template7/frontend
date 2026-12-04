@@ -7,7 +7,11 @@
 }
 
 @layer base {
+  :root {
+    /* native controls (select menus, scrollbars, autofill) follow the dark theme */
+    color-scheme: dark;
+  }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-neutral-950 text-neutral-100 antialiased;
   }
 }

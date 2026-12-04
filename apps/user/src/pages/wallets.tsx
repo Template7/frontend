@@ -53,7 +53,7 @@ export function WalletId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <span className="flex items-center gap-2">
-      <span className="font-mono text-xs text-slate-600">{id}</span>
+      <span className="font-mono text-xs text-neutral-400">{id}</span>
       <Button
         variant="ghost"
         size="sm"

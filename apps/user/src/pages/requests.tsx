@@ -11,7 +11,7 @@ export function RequestsPage() {
   return (
     <>
       <PageTitle>Deposits & withdrawals</PageTitle>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-neutral-400">
         An admin reviews each request. A withdrawal holds its amount until it is approved, rejected or cancelled.
       </p>
       <NewRequest />
@@ -128,11 +128,11 @@ function RequestList({ kind }: { kind: Kind }) {
           <Table head={["Created", "Amount", "Status", "Note", "Review note", ""]}>
             {rows.map((r) => (
               <tr key={r.id}>
-                <Td className="text-slate-500">{formatTime(r.createdAt)}</Td>
+                <Td className="text-neutral-400">{formatTime(r.createdAt)}</Td>
                 <Td className="tabular-nums">{formatAmount(r.amount, r.currency)}</Td>
                 <Td><StatusBadge status={r.status} /></Td>
-                <Td className="max-w-48 truncate text-slate-500">{r.note}</Td>
-                <Td className="max-w-48 truncate text-slate-500">{r.reviewNote}</Td>
+                <Td className="max-w-48 truncate text-neutral-400">{r.note}</Td>
+                <Td className="max-w-48 truncate text-neutral-400">{r.reviewNote}</Td>
                 <Td className="text-right">
                   {r.status === "pending" && (
                     <Button variant="secondary" size="sm" disabled={cancel.isPending} onClick={() => cancel.mutate(r.id ?? "")}>

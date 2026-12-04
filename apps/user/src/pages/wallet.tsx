@@ -38,11 +38,11 @@ export function WalletPage() {
                 const d = directions[h.direction ?? ""];
                 return (
                   <tr key={i}>
-                    <Td className="text-slate-500">{formatTime(h.timestamp)}</Td>
+                    <Td className="text-neutral-400">{formatTime(h.timestamp)}</Td>
                     <Td>{d ? <Badge tone={d.tone}>{d.label}</Badge> : h.direction}</Td>
                     <Td className="tabular-nums">{d?.sign}{formatAmount(h.amount, h.currency)}</Td>
-                    <Td className="tabular-nums text-slate-500">{formatAmount(h.balanceAfter)}</Td>
-                    <Td className="max-w-xs truncate text-slate-500">{h.note}</Td>
+                    <Td className="tabular-nums text-neutral-400">{formatAmount(h.balanceAfter)}</Td>
+                    <Td className="max-w-xs truncate text-neutral-400">{h.note}</Td>
                   </tr>
                 );
               })}

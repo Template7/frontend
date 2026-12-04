@@ -25,6 +25,8 @@ export interface Api {
   login(username: string, password: string, allow?: (me: UserInfo) => boolean): Promise<void>;
   /** Gets a new access token from the stored refresh token; false when signed out. */
   restore(): Promise<boolean>;
+  /** A valid access token (refreshed when needed), or null when signed out. For calls outside client. */
+  token(): Promise<string | null>;
   logout(): Promise<void>;
 }
 
@@ -91,6 +93,9 @@ export function createApi({ store, baseUrl = "", fetch }: ApiOptions): Api {
     },
     async restore() {
       return (store.accessToken() ?? (await refresh())) !== null;
+    },
+    async token() {
+      return store.accessToken() ?? (await refresh());
     },
     async logout() {
       try {

@@ -1,4 +1,5 @@
 export { createApi, type Api, type ApiOptions, type Client } from "./client";
+export { parseSSE, sendChat, type ChatDraft, type ChatEvent, type SendChatOptions } from "./chat";
 export { ApiError, errorMessage, idempotencyKey, unwrap } from "./errors";
 export { createTokenStore, type LoginData, type TokenStore } from "./tokens";
 export type { components, paths } from "./schema";

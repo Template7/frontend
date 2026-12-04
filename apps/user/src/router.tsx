@@ -1,4 +1,4 @@
-import { AppShell, navLink } from "@t7/ui";
+import { navLink, SidebarShell } from "@t7/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
 import { api } from "./api";
@@ -18,7 +18,7 @@ function Layout() {
     ["/profile", "Profile"],
   ] as const;
   return (
-    <AppShell
+    <SidebarShell
       title="Template7"
       user={me.data?.nickname || me.data?.email}
       onLogout={() => void api.logout()}
@@ -29,7 +29,7 @@ function Layout() {
       ))}
     >
       <Outlet />
-    </AppShell>
+    </SidebarShell>
   );
 }
 

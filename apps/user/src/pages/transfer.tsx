@@ -16,6 +16,9 @@ export function TransferPage() {
   const [key, setKey] = useState(idempotencyKey);
   const [done, setDone] = useState<Transfer | null>(null);
   const form = useRef<HTMLFormElement>(null);
+  const [fromId, setFromId] = useState(from);
+  const [currency, setCurrency] = useState<string>(CURRENCIES[0]);
+  const source = wallets.data?.find((w) => w.id === fromId) ?? wallets.data?.[0];
 
   const transfer = useMutation({
     mutationFn: (t: Transfer) =>
@@ -61,21 +64,20 @@ export function TransferPage() {
               Sent {formatAmount(done.amount, done.currency)} to {done.toWalletId}.
             </Alert>
           )}
-          <Field label="From wallet">
-            <Select name="fromWalletId" defaultValue={from} required>
-              {wallets.data?.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.id} — {w.balances?.map((b) => formatAmount(b.amount, b.currency)).join(", ") || "empty"}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <div className="space-y-2">
+            <Field label="From wallet">
+              <Select name="fromWalletId" value={source?.id ?? ""} onChange={(e) => setFromId(e.target.value)} required className="font-mono">
+                {wallets.data?.map((w) => <option key={w.id} value={w.id}>{w.id}</option>)}
+              </Select>
+            </Field>
+            {source && <Balances balances={source.balances ?? []} selected={currency} onPick={setCurrency} />}
+          </div>
           <Field label="To wallet ID" hint="Ask the receiver for the wallet ID shown on their Wallets page.">
             <Input name="toWalletId" required maxLength={36} className="font-mono" />
           </Field>
           <div className="grid grid-cols-3 gap-4">
             <Field label="Currency">
-              <Select name="currency" required>
+              <Select name="currency" value={currency} onChange={(e) => setCurrency(e.target.value)} required>
                 {CURRENCIES.map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}
               </Select>
             </Field>
@@ -94,5 +96,33 @@ export function TransferPage() {
         </form>
       </Card>
     </>
+  );
+}
+
+/** The chosen wallet's balance in each currency; picking one sets the transfer's currency. */
+function Balances({ balances, selected, onPick }: {
+  balances: { currency?: string; amount?: string }[];
+  selected: string;
+  onPick(currency: string): void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {CURRENCIES.map((c) => {
+        const amount = balances.find((b) => b.currency === c)?.amount ?? "0";
+        const on = c === selected;
+        return (
+          <button
+            key={c}
+            type="button"
+            onClick={() => onPick(c)}
+            aria-pressed={on}
+            className={`rounded-md px-3 py-2 text-left ring-1 transition-colors ${on ? "bg-neutral-800 ring-neutral-500" : "ring-neutral-800 hover:bg-neutral-800/60"}`}
+          >
+            <div className="text-xs text-neutral-400">{c.toUpperCase()}</div>
+            <div className="tabular-nums text-sm">{formatAmount(amount)}</div>
+          </button>
+        );
+      })}
+    </div>
   );
 }

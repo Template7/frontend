@@ -1,5 +1,32 @@
 import { ApiError } from "./errors";
 
+const CURRENCIES = ["usd", "ntd", "jpy", "cny"];
+const KINDS = ["transfer", "deposit", "withdraw"];
+const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
+const MAX_NOTE = 255;
+
+const str = (v: unknown): v is string => typeof v === "string" && v !== "";
+
+/**
+ * Checks a draft from the chatbot. It is model output: anything the app can't
+ * send exactly as shown is refused rather than guessed at.
+ */
+export function parseDraft(d: Record<string, unknown>): ChatDraft | null {
+  const { id, kind, fromWalletId, toWalletId, walletId, currency, amount, note } = d;
+  if (!str(id) || !str(kind) || !KINDS.includes(kind)) return null;
+  if (!str(currency) || !CURRENCIES.includes(currency)) return null;
+  if (!str(amount) || !AMOUNT.test(amount) || Number(amount) <= 0) return null;
+  if (currency === "jpy" && amount.includes(".")) return null;
+  if (note !== undefined && (typeof note !== "string" || note.length > MAX_NOTE)) return null;
+  const base = { id, currency, amount, ...(note ? { note } : {}) };
+  if (kind === "transfer") {
+    if (!str(fromWalletId) || !str(toWalletId) || fromWalletId === toWalletId) return null;
+    return { ...base, kind, fromWalletId, toWalletId };
+  }
+  if (!str(walletId)) return null;
+  return { ...base, kind: kind as "deposit" | "withdraw", walletId };
+}
+
 /** A money action the assistant proposes. Nothing happens until the user confirms it. */
 export interface ChatDraft {
   id: string;
@@ -53,8 +80,10 @@ function toChatEvent(event: string, data: string): ChatEvent | null {
     case "tool":
       return { type: "tool", tool: String(d.tool ?? "") };
     case "draft": {
-      const { type: _t, ...draft } = d;
-      return { type: "draft", draft: draft as unknown as ChatDraft };
+      const draft = parseDraft(d);
+      return draft
+        ? { type: "draft", draft }
+        : { type: "error", error: "The assistant prepared an action the app can't use. Ask it again." };
     }
     case "done":
       return { type: "done" };

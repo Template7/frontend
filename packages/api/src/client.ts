@@ -50,7 +50,7 @@ export function createApi({ store, baseUrl = "", fetch }: ApiOptions): Api {
         store.clear();
         return null;
       }
-      if (error !== undefined || !data?.data) throw new ApiError(response.status, error);
+      if (error !== undefined || !data?.data) throw new ApiError(response.status, error, response.headers);
       store.set(data.data);
       return store.accessToken();
     })().finally(() => {

@@ -35,6 +35,11 @@ export async function confirmDraft(d: ChatDraft): Promise<void> {
         }),
       );
       return;
+    default: {
+      // parseDraft only lets the three kinds through; never report an unsent action as done
+      const unknown: never = d.kind;
+      throw new Error(`unknown draft kind ${String(unknown)}`);
+    }
   }
 }
 

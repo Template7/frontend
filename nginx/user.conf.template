@@ -4,6 +4,7 @@ server {
   root /usr/share/nginx/html;
   server_tokens off;
   include /etc/nginx/security.inc;
+  include /etc/nginx/gzip.inc;
 
   # the backend has no CORS: the app calls this origin and nginx forwards to the backend
   location /api/ {

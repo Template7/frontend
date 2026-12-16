@@ -1,4 +1,4 @@
-import { cn, navLink, SidebarShell } from "@t7/ui";
+import { Alert, cn, navLink, SidebarShell } from "@t7/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
@@ -16,12 +16,16 @@ function Layout() {
   const [chatOpen, setChatOpen] = useState(false);
   // mounted on first open, then kept (hidden when closed) so the conversation survives
   const [chatUsed, setChatUsed] = useState(false);
-  const links = [
-    ["/", "Wallets"],
-    ["/transfer", "Transfer"],
-    ["/requests", "Deposits & withdrawals"],
-    ["/profile", "Profile"],
-  ] as const;
+  // until an admin activates the account, the backend refuses money and history
+  const waiting = me.data?.status !== undefined && me.data.status !== "activated";
+  const links = (
+    [
+      ["/", "Wallets", true],
+      ["/transfer", "Transfer", false],
+      ["/requests", "Deposits & withdrawals", false],
+      ["/profile", "Profile", true],
+    ] as const
+  ).filter(([, , always]) => always || !waiting);
   return (
     <SidebarShell
       title="Template7"
@@ -50,6 +54,13 @@ function Layout() {
       aside={chatUsed ? <ChatPanel onClose={() => setChatOpen(false)} /> : undefined}
       asideOpen={chatOpen}
     >
+      {waiting && (
+        <div className="mb-4">
+          <Alert tone="info">
+            Your account is waiting for an admin to activate it. Until then you can see your wallets, but not move money or see their history.
+          </Alert>
+        </div>
+      )}
       <Outlet />
     </SidebarShell>
   );

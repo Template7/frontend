@@ -12,8 +12,8 @@ export function WalletsPage() {
       <PageTitle>Wallets</PageTitle>
       <Loadable loading={wallets.isPending} error={wallets.error && errorMessage(wallets.error)}>
         {wallets.data?.length === 0 && <Empty>You have no wallet yet.</Empty>}
-        {/* columns follow the space left by the assistant panel, not the viewport */}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-6">
+        {/* one capped column, so opening the assistant panel does not resize the cards */}
+        <div className="grid max-w-[38.5rem] grid-cols-1 gap-6">
           {wallets.data?.map((w) => (
             <Card
               key={w.id}

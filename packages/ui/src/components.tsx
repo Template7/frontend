@@ -87,8 +87,8 @@ export function Card({ title, actions, className, children }: {
   return (
     <section className={cn("rounded-lg bg-neutral-900 shadow-sm ring-1 ring-neutral-800", className)}>
       {(title || actions) && (
-        <header className="flex h-12 items-center justify-between gap-4 border-b border-neutral-800 px-5">
-          <h2 className="text-sm font-semibold text-neutral-100">{title}</h2>
+        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-neutral-800 px-5 py-2">
+          <h2 className="min-w-0 text-sm font-semibold text-neutral-100">{title}</h2>
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </header>
       )}

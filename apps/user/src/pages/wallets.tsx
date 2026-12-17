@@ -12,7 +12,8 @@ export function WalletsPage() {
       <PageTitle>Wallets</PageTitle>
       <Loadable loading={wallets.isPending} error={wallets.error && errorMessage(wallets.error)}>
         {wallets.data?.length === 0 && <Empty>You have no wallet yet.</Empty>}
-        <div className="grid gap-6 md:grid-cols-2">
+        {/* columns follow the space left by the assistant panel, not the viewport */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-6">
           {wallets.data?.map((w) => (
             <Card
               key={w.id}
@@ -52,8 +53,8 @@ export function WalletsPage() {
 export function WalletId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <span className="flex items-center gap-2">
-      <span className="font-mono text-xs text-neutral-400">{id}</span>
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="truncate font-mono text-xs text-neutral-400" title={id}>{id}</span>
       <Button
         variant="ghost"
         size="sm"

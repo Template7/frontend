@@ -47,28 +47,22 @@ describe("createApi", () => {
     expect(store.refreshToken()).toBeNull();
   });
 
-  it("refuses an account that allow rejects, and ends its session", async () => {
-    const calls: string[] = [];
-    const { api, store } = setup((req) => {
-      calls.push(new URL(req.url).pathname);
-      if (req.url.endsWith("/login/native")) return json(200, tokens(1));
-      expect(req.headers.get("Authorization")).toBe("Bearer a1");
-      if (req.url.endsWith("/me")) return json(200, { code: 3000, data: { role: "user" } });
-      return json(200, { code: 3000 });
+  it("signs in with a Google ID token", async () => {
+    const { api, store } = setup(async (req) => {
+      expect(new URL(req.url).pathname).toBe("/api/v1/login/google");
+      if (req.method === "GET") return json(200, { code: 3000, data: { clientId: "cid" } });
+      expect(await req.json()).toEqual({ idToken: "jwt" });
+      return json(200, tokens(1));
     });
-    const listener = vi.fn();
-    store.subscribe(listener);
-    await expect(api.login("u", "p", (me) => me.role === "admin")).rejects.toMatchObject({ status: 403 });
-    expect(calls).toEqual(["/api/v1/login/native", "/api/v1/me", "/api/v1/logout"]);
-    expect(store.refreshToken()).toBeNull();
-    expect(listener).not.toHaveBeenCalled();
+    expect(await api.googleClientId()).toBe("cid");
+    await api.loginWithGoogle("jwt");
+    expect(store.accessToken()).toBe("a1");
   });
 
-  it("keeps an account that allow accepts", async () => {
-    const { api, store } = setup((req) =>
-      req.url.endsWith("/login/native") ? json(200, tokens(1)) : json(200, { code: 3000, data: { role: "admin" } }));
-    await api.login("u", "p", (me) => me.role === "admin");
-    expect(store.accessToken()).toBe("a1");
+  it("stores nothing when the Google account is refused", async () => {
+    const { api, store } = setup(() => json(403, { code: 1069, message: "this Google account can't sign in here" }));
+    await expect(api.loginWithGoogle("jwt")).rejects.toMatchObject({ status: 403, code: 1069 });
+    expect(store.refreshToken()).toBeNull();
   });
 
   it("refreshes once for concurrent requests", async () => {
@@ -86,6 +80,26 @@ describe("createApi", () => {
     await Promise.all([api.client.GET("/api/v1/me/wallets"), api.client.GET("/api/v1/me/wallets")]);
     expect(refreshes).toBe(1);
     expect(store.refreshToken()).toBe("r2");
+  });
+
+  it("refreshes one tab at a time when tabs share the session", async () => {
+    const storage = memoryStorage();
+    storage.setItem("shared", "r1");
+    let next = 2;
+    const fetch = vi.fn(async (req: Request) => {
+      // each refresh token works once
+      expect(await req.json()).toEqual({ refreshToken: `r${next - 1}` });
+      await new Promise((r) => setTimeout(r, 10));
+      return json(200, tokens(next++));
+    });
+    const tab = () =>
+      createApi({
+        store: createTokenStore("shared", storage),
+        baseUrl: "http://be",
+        fetch: fetch as unknown as typeof globalThis.fetch,
+      });
+    expect(await Promise.all([tab().restore(), tab().restore(), tab().restore()])).toEqual([true, true, true]);
+    expect(storage.getItem("shared")).toBe("r4");
   });
 
   it("signs out when the refresh token is refused", async () => {

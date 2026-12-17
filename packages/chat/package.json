@@ -1,0 +1,26 @@
+{
+  "name": "@t7/chat",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@t7/api": "workspace:*",
+    "@t7/ui": "workspace:*",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "react": "^19.3.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0"
+  }
+}

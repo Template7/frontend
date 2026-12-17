@@ -1,15 +1,28 @@
 import { ApiError } from "./errors";
 
-/** A money action the assistant proposes. Nothing happens until the user confirms it. */
+/**
+ * An action the assistant proposes. Nothing happens until the person confirms it.
+ * User kinds: transfer, deposit, withdraw. Admin kinds: approve, reject, status.
+ */
 export interface ChatDraft {
   id: string;
-  kind: "transfer" | "deposit" | "withdraw";
+  kind: "transfer" | "deposit" | "withdraw" | "approve" | "reject" | "status";
   fromWalletId?: string;
   toWalletId?: string;
   walletId?: string;
-  currency: string;
-  amount: string;
+  currency?: string;
+  amount?: string;
   note?: string;
+  /** approve / reject: the request reviewed */
+  requestKind?: "deposit" | "withdraw";
+  requestId?: string;
+  userId?: string;
+  username?: string;
+  /** status: the new account status, and the current one */
+  status?: string;
+  previousStatus?: string;
+  /** reject: shown to the user */
+  reason?: string;
 }
 
 /** What the chatbot streams back for one message. */
@@ -70,6 +83,8 @@ export interface SendChatOptions {
   token: string;
   message: string;
   conversationId?: string;
+  /** "/chat/v1/messages" (default) or "/chat/v1/admin/messages". */
+  path?: string;
   baseUrl?: string;
   signal?: AbortSignal;
   fetch?: typeof globalThis.fetch;
@@ -80,8 +95,8 @@ export interface SendChatOptions {
  * Sends one message to the chatbot and calls onEvent for each streamed event.
  * Throws ApiError when the chatbot refuses the request before streaming (its body is `{error}`).
  */
-export async function sendChat({ token, message, conversationId, baseUrl = "", signal, fetch = globalThis.fetch, onEvent }: SendChatOptions): Promise<void> {
-  const res = await fetch(`${baseUrl}/chat/v1/messages`, {
+export async function sendChat({ token, message, conversationId, path = "/chat/v1/messages", baseUrl = "", signal, fetch = globalThis.fetch, onEvent }: SendChatOptions): Promise<void> {
+  const res = await fetch(`${baseUrl}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ message, ...(conversationId ? { conversationId } : {}) }),

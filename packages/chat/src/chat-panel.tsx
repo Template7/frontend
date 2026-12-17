@@ -1,11 +1,35 @@
-import { ApiError, type ChatDraft, type ChatEvent, errorMessage, sendChat } from "@t7/api";
-import { Alert, Button, cn, formatAmount, shortId } from "@t7/ui";
-import { useQueryClient } from "@tanstack/react-query";
+import { type Api, ApiError, type ChatDraft, type ChatEvent, errorMessage, sendChat } from "@t7/api";
+import { Alert, Button, cn } from "@t7/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { api } from "../api";
-import { confirmDraft, draftDone, draftTitle } from "./drafts";
+
+/** How a draft card looks. */
+export interface DraftView {
+  title: string;
+  rows: [label: string, value: ReactNode][];
+  confirmLabel: string;
+  /** Shown once confirmed, e.g. "Sent". */
+  doneLabel: string;
+  /** A destructive action (block, reject): the confirm button is red. */
+  danger?: boolean;
+}
+
+export interface ChatPanelProps {
+  api: Api;
+  /** The chatbot route: "/chat/v1/messages" or "/chat/v1/admin/messages". */
+  path: string;
+  intro: ReactNode;
+  suggestions: string[];
+  /** Status lines for the assistant's lookups, by tool name. */
+  toolLabels: Record<string, string>;
+  describe(d: ChatDraft): DraftView;
+  /** Sends the real request for a confirmed draft. */
+  confirm(d: ChatDraft): Promise<void>;
+  /** Called after a draft is carried out, e.g. to refetch data. */
+  onConfirmed?(): void;
+  onClose(): void;
+}
 
 type DraftState = { draft: ChatDraft; status: "open" | "sending" | "done" | "discarded"; error?: string };
 
@@ -13,22 +37,10 @@ type Msg =
   | { id: number; role: "user"; text: string }
   | { id: number; role: "assistant"; text: string; tool?: string; drafts: DraftState[]; error?: string; streaming: boolean };
 
-const toolLabels: Record<string, string> = {
-  list_wallets: "Checking your wallets",
-  get_wallet_history: "Reading wallet history",
-  list_requests: "Looking up your requests",
-  draft_transfer: "Preparing a transfer",
-  draft_deposit_request: "Preparing a deposit request",
-  draft_withdraw_request: "Preparing a withdraw request",
-};
-
-const suggestions = ["How much do I have in each currency?", "Show my last 5 transactions", "Do I have any pending requests?"];
-
 let nextId = 1;
 
-/** The assistant: a chat that answers about the user's wallets and drafts money actions. */
-export function ChatPanel({ onClose }: { onClose(): void }) {
-  const queryClient = useQueryClient();
+/** The assistant: a streamed chat whose proposed actions run only when confirmed. */
+export function ChatPanel({ api, path, intro, suggestions, toolLabels, describe, confirm: confirmDraft, onConfirmed, onClose }: ChatPanelProps) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [conversationId, setConversationId] = useState<string>();
   const [input, setInput] = useState("");
@@ -87,7 +99,7 @@ export function ChatPanel({ onClose }: { onClose(): void }) {
     try {
       const token = await api.token();
       if (!token) throw new ApiError(401, { message: "You're signed out." });
-      await sendChat({ token, message, conversationId, signal: ctl.signal, onEvent });
+      await sendChat({ token, message, conversationId, path, signal: ctl.signal, onEvent });
     } catch (e) {
       if (ctl.signal.aborted) {
         updateLast((m) => ({ error: m.text ? undefined : "Stopped." }));
@@ -108,7 +120,7 @@ export function ChatPanel({ onClose }: { onClose(): void }) {
     try {
       await confirmDraft(d);
       updateDraft(d.id, { status: "done" });
-      void queryClient.invalidateQueries();
+      onConfirmed?.();
     } catch (e) {
       updateDraft(d.id, { status: "open", error: errorMessage(e) });
     }
@@ -138,7 +150,7 @@ export function ChatPanel({ onClose }: { onClose(): void }) {
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">
         {messages.length === 0 && (
           <div className="space-y-3 text-neutral-400">
-            <p>Ask about your wallets, balances and requests. I can also prepare a transfer or a deposit or withdraw request. You confirm it before anything is sent.</p>
+            <p>{intro}</p>
             <div className="flex flex-col items-start gap-2">
               {suggestions.map((s) => (
                 <button key={s} type="button" className="rounded-md px-2.5 py-1.5 text-left text-neutral-300 ring-1 ring-neutral-700 hover:bg-neutral-800" onClick={() => void send(s)}>
@@ -155,7 +167,7 @@ export function ChatPanel({ onClose }: { onClose(): void }) {
             <div key={m.id} className="space-y-2">
               {m.text && <Reply text={m.text} />}
               {m.drafts.map((d) => (
-                <DraftCard key={d.draft.id} state={d} onConfirm={() => void confirm(d.draft)} onDiscard={() => updateDraft(d.draft.id, { status: "discarded" })} />
+                <DraftCard key={d.draft.id} state={d} view={describe(d.draft)} onConfirm={() => void confirm(d.draft)} onDiscard={() => updateDraft(d.draft.id, { status: "discarded" })} />
               ))}
               {m.streaming && <div className="text-neutral-500">{m.tool ? `${toolLabels[m.tool] ?? "Working"}…` : m.text ? "" : "Thinking…"}</div>}
               {m.error && <Alert>{m.error}</Alert>}
@@ -236,34 +248,26 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function DraftCard({ state, onConfirm, onDiscard }: { state: DraftState; onConfirm(): void; onDiscard(): void }) {
-  const { draft: d, status, error } = state;
+function DraftCard({ state, view, onConfirm, onDiscard }: { state: DraftState; view: DraftView; onConfirm(): void; onDiscard(): void }) {
+  const { status, error } = state;
   const closed = status === "done" || status === "discarded";
   return (
     <div className={cn("rounded-lg p-3 ring-1", closed ? "ring-neutral-800" : "bg-neutral-900 ring-neutral-600")}>
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-medium">{draftTitle[d.kind]}</span>
-        {status === "done" && <span className="text-xs text-emerald-400">{draftDone[d.kind]}</span>}
+        <span className="font-medium">{view.title}</span>
+        {status === "done" && <span className="text-xs text-emerald-400">{view.doneLabel}</span>}
         {status === "discarded" && <span className="text-xs text-neutral-500">Discarded</span>}
       </div>
       <dl className="space-y-1 text-xs">
-        <Row label="Amount"><span className="text-sm font-semibold tabular-nums">{formatAmount(d.amount, d.currency)}</span></Row>
-        {d.kind === "transfer" ? (
-          <>
-            <Row label="From"><span className="font-mono">{shortId(d.fromWalletId)}</span></Row>
-            {/* the full destination id: a transfer can't be undone */}
-            <Row label="To"><span className="font-mono">{d.toWalletId}</span></Row>
-          </>
-        ) : (
-          <Row label="Wallet"><span className="font-mono">{shortId(d.walletId)}</span></Row>
-        )}
-        {d.note && <Row label="Note">{d.note}</Row>}
+        {view.rows.map(([label, value]) => (
+          <Row key={label} label={label}>{value}</Row>
+        ))}
       </dl>
       {error && <div className="mt-2"><Alert>{error}</Alert></div>}
       {!closed && (
         <div className="mt-3 flex gap-2">
-          <Button size="sm" onClick={onConfirm} disabled={status === "sending"}>
-            {status === "sending" ? "Sending…" : d.kind === "transfer" ? "Confirm transfer" : "Submit request"}
+          <Button size="sm" variant={view.danger ? "danger" : "primary"} onClick={onConfirm} disabled={status === "sending"}>
+            {status === "sending" ? "Working…" : view.confirmLabel}
           </Button>
           <Button size="sm" variant="ghost" onClick={onDiscard} disabled={status === "sending"}>Discard</Button>
         </div>

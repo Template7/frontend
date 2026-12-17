@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes the /chat/ location for the user app: forwarded to CHATBOT_URL when it is set,
+# Writes the /chat/ location (both apps): forwarded to CHATBOT_URL when it is set,
 # otherwise answered with 404 (so nginx starts even where the assistant isn't deployed).
 set -eu
 out=/etc/nginx/conf.d/chat.inc

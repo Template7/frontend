@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
 import { api } from "./api";
-import { ChatPanel } from "./chat/chat-panel";
+import { UserChat } from "./chat";
 import { ProfilePage } from "./pages/profile";
 import { RequestsPage } from "./pages/requests";
 import { TransferPage } from "./pages/transfer";
@@ -51,7 +51,7 @@ function Layout() {
           </button>
         </>
       }
-      aside={chatUsed ? <ChatPanel onClose={() => setChatOpen(false)} /> : undefined}
+      aside={chatUsed ? <UserChat onClose={() => setChatOpen(false)} /> : undefined}
       asideOpen={chatOpen}
     >
       {waiting && (

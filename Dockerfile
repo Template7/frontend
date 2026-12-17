@@ -17,7 +17,7 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine
 ARG APP
 # where /api (and for admin, /admin/v1) is forwarded
 ENV BACKEND_URL=http://backend:8080
-# where /chat is forwarded (user app); leave empty when the assistant isn't deployed
+# where /chat is forwarded (the assistant); leave empty when the assistant isn't deployed
 ENV CHATBOT_URL=
 COPY --chmod=755 nginx/chat.sh /docker-entrypoint.d/40-chat.sh
 COPY nginx/security.inc nginx/gzip.inc /etc/nginx/

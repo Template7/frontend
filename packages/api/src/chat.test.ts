@@ -76,6 +76,37 @@ describe("parseDraft", () => {
     expect(parseDraft(d as Record<string, unknown>)).toBeNull();
   });
 
+  describe("admin drafts", () => {
+    const approve = { id: "a1", kind: "approve", requestKind: "deposit", requestId: "r1", userId: "u1", username: "alice", walletId: "w1", currency: "usd", amount: "50" };
+    const reject = { ...approve, id: "a2", kind: "reject", reason: "no bank transfer" };
+    const status = { id: "a3", kind: "status", userId: "u2", username: "bob", status: "blocked", previousStatus: "activated" };
+
+    it("accepts well-formed drafts", () => {
+      expect(parseDraft(approve)).toEqual(approve);
+      expect(parseDraft(reject)).toEqual(reject);
+      expect(parseDraft(status)).toEqual(status);
+    });
+
+    it("keeps only the fields of the draft's kind", () => {
+      expect(parseDraft({ ...status, type: "draft", amount: "1", reason: "x" })).toEqual(status);
+    });
+
+    it.each([
+      ["a rejection without a reason", { ...reject, reason: "" }],
+      ["a reason over 255 characters", { ...reject, reason: "x".repeat(256) }],
+      ["an approval with a reason", { ...approve, reason: "ok" }],
+      ["an unknown request kind", { ...approve, requestKind: "transfer" }],
+      ["a missing request", { ...approve, requestId: "" }],
+      ["a malformed shown amount", { ...approve, amount: "fifty" }],
+      ["a non-string username", { ...approve, username: 7 }],
+      ["an unknown status", { ...status, status: "deleted" }],
+      ["an unchanged status", { ...status, previousStatus: "blocked" }],
+      ["a missing user", { ...status, userId: "" }],
+    ])("refuses %s", (_, d) => {
+      expect(parseDraft(d as Record<string, unknown>)).toBeNull();
+    });
+  });
+
   it("turns a bad draft event into an error event", async () => {
     const events: ChatEvent[] = [];
     const body = 'event: draft\ndata: {"type":"draft","id":"d","kind":"payout","currency":"usd","amount":"1"}\n\n';

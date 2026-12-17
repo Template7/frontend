@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@t7/api": "workspace:*",
+    "@t7/chat": "workspace:*",
     "@t7/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",

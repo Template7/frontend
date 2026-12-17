@@ -18,8 +18,9 @@ export function WalletPage() {
     queryKey: ["history", walletId],
     queryFn: ({ pageParam }) =>
       unwrap(client.GET("/api/v1/wallets/{walletId}/history", {
-        params: { path: { walletId }, query: { cursor: pageParam || undefined, limit: 50 } },
+        params: { path: { walletId }, query: { cursor: pageParam || undefined, limit: 50, order: "desc" } },
       })),
+    // newest first; "Load more" goes back in time
     initialPageParam: "",
     getNextPageParam: (last) => last.nextCursor || undefined,
   });

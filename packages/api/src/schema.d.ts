@@ -833,13 +833,15 @@ export interface paths {
         };
         /**
          * Get any wallet's balance record
-         * @description One page of the history of any user's wallet, oldest first. Pass nextCursor as ?cursor= for the next page.
+         * @description One page of the history of any user's wallet, oldest first, or newest first with ?order=desc. Pass nextCursor as ?cursor= for the next page.
          */
         get: {
             parameters: {
                 query?: {
                     /** @description nextCursor of the previous page */
                     cursor?: string;
+                    /** @description asc: oldest first (default); desc: newest first */
+                    order?: "asc" | "desc";
                     /** @description page size, 1-200 (default 50) */
                     limit?: number;
                 };
@@ -1811,13 +1813,15 @@ export interface paths {
         };
         /**
          * Get wallet balance record
-         * @description One page of the history in one currency, oldest first. Pass nextCursor as ?cursor= for the next page.
+         * @description One page of the history in one currency, oldest first, or newest first with ?order=desc. Pass nextCursor as ?cursor= for the next page.
          */
         get: {
             parameters: {
                 query?: {
                     /** @description nextCursor of the previous page */
                     cursor?: string;
+                    /** @description asc: oldest first (default); desc: newest first */
+                    order?: "asc" | "desc";
                     /** @description page size, 1-200 (default 50) */
                     limit?: number;
                 };
@@ -1938,13 +1942,15 @@ export interface paths {
         };
         /**
          * Get wallet balance record
-         * @description One page of the history, oldest first. Pass nextCursor as ?cursor= for the next page.
+         * @description One page of the history, oldest first, or newest first with ?order=desc. Pass nextCursor as ?cursor= for the next page.
          */
         get: {
             parameters: {
                 query?: {
                     /** @description nextCursor of the previous page */
                     cursor?: string;
+                    /** @description asc: oldest first (default); desc: newest first */
+                    order?: "asc" | "desc";
                     /** @description page size, 1-200 (default 50) */
                     limit?: number;
                 };

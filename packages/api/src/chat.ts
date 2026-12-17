@@ -1,5 +1,75 @@
 import { ApiError } from "./errors";
 
+const CURRENCIES = ["usd", "ntd", "jpy", "cny"];
+const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
+const MAX_NOTE = 255;
+const MAX_REASON = 255; // the backend's limit on a rejection reason
+const REQUEST_KINDS = ["deposit", "withdraw"];
+const STATUSES = ["initialized", "activated", "blocked"];
+
+const str = (v: unknown): v is string => typeof v === "string" && v !== "";
+const optStr = (v: unknown): v is string | undefined => v === undefined || typeof v === "string";
+const money = (currency: unknown, amount: unknown): currency is string =>
+  str(currency) && CURRENCIES.includes(currency) && str(amount) && AMOUNT.test(amount) && Number(amount) > 0 &&
+  !(currency === "jpy" && amount.includes("."));
+/** Copies the optional display strings that are present (all must be strings). */
+function extras(d: Record<string, unknown>, keys: string[]): Record<string, string> | null {
+  const out: Record<string, string> = {};
+  for (const k of keys) {
+    if (!optStr(d[k])) return null;
+    if (d[k]) out[k] = d[k] as string;
+  }
+  return out;
+}
+
+/**
+ * Checks a draft from the chatbot. It is model output: anything the app can't
+ * send exactly as shown is refused rather than guessed at. Only the fields of
+ * the draft's kind are kept.
+ */
+export function parseDraft(d: Record<string, unknown>): ChatDraft | null {
+  const { id, kind } = d;
+  if (!str(id) || !str(kind)) return null;
+  switch (kind) {
+    case "transfer":
+    case "deposit":
+    case "withdraw": {
+      const { fromWalletId, toWalletId, walletId, currency, amount, note } = d;
+      if (!money(currency, amount)) return null;
+      if (note !== undefined && (typeof note !== "string" || note.length > MAX_NOTE)) return null;
+      const base = { id, currency, amount: amount as string, ...(note ? { note } : {}) };
+      if (kind === "transfer") {
+        if (!str(fromWalletId) || !str(toWalletId) || fromWalletId === toWalletId) return null;
+        return { ...base, kind, fromWalletId, toWalletId };
+      }
+      if (!str(walletId)) return null;
+      return { ...base, kind, walletId };
+    }
+    case "approve":
+    case "reject": {
+      const { requestKind, requestId, reason, currency, amount } = d;
+      if (!str(requestKind) || !REQUEST_KINDS.includes(requestKind) || !str(requestId)) return null;
+      if (kind === "reject" && (!str(reason) || [...reason].length > MAX_REASON)) return null;
+      if (kind === "approve" && reason !== undefined) return null;
+      // amount and currency are only shown, but must look like money when present
+      if ((currency !== undefined || amount !== undefined) && !money(currency, amount)) return null;
+      const shown = extras(d, ["userId", "username", "walletId", "currency", "amount"]);
+      if (!shown) return null;
+      return { id, kind, requestKind: requestKind as "deposit" | "withdraw", requestId, ...shown, ...(kind === "reject" ? { reason: reason as string } : {}) };
+    }
+    case "status": {
+      const { userId, status, previousStatus } = d;
+      if (!str(userId) || !str(status) || !STATUSES.includes(status)) return null;
+      if (previousStatus !== undefined && (!str(previousStatus) || !STATUSES.includes(previousStatus) || previousStatus === status)) return null;
+      const shown = extras(d, ["username"]);
+      if (!shown) return null;
+      return { id, kind, userId, status, ...(previousStatus ? { previousStatus } : {}), ...shown };
+    }
+    default:
+      return null;
+  }
+}
+
 /**
  * An action the assistant proposes. Nothing happens until the person confirms it.
  * User kinds: transfer, deposit, withdraw. Admin kinds: approve, reject, status.
@@ -66,8 +136,10 @@ function toChatEvent(event: string, data: string): ChatEvent | null {
     case "tool":
       return { type: "tool", tool: String(d.tool ?? "") };
     case "draft": {
-      const { type: _t, ...draft } = d;
-      return { type: "draft", draft: draft as unknown as ChatDraft };
+      const draft = parseDraft(d);
+      return draft
+        ? { type: "draft", draft }
+        : { type: "error", error: "The assistant prepared an action the app can't use. Ask it again." };
     }
     case "done":
       return { type: "done" };

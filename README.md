@@ -23,7 +23,7 @@ nginx/         nginx config for the images
 
 ## Develop
 
-Needs Node 24 and a backend on http://localhost:18080 (see the [deployment repo](https://github.com/Template7/deployment)).
+Needs Node 24 and a backend on http://localhost:8080 (see the [deployment repo](https://github.com/Template7/deployment)).
 
 ```sh
 corepack enable          # provides the pnpm version pinned in package.json
@@ -44,7 +44,7 @@ The panel itself is shared, in `packages/chat`. Each app supplies its own draft 
 
 **✦ Assistant** in the admin app answers about the dashboard, users, any wallet, requests and the audit log. It can also prepare an approval, a rejection (with the reason the user will see) or an account-status change, each as a card the admin confirms. Block and Reject buttons are red.
 
-Users are created in the admin app; a new user signs in after an admin sets them to `activated` (or activates them with their code).
+Users are created in the admin app. A new user can sign in at once and see their wallets, but can't move money or see history until an admin sets them to `activated`.
 
 ```sh
 pnpm typecheck
@@ -82,7 +82,7 @@ One Dockerfile builds either app as static files served by unprivileged nginx on
 ```sh
 docker build --build-arg APP=user  -t template7-frontend-user .
 docker build --build-arg APP=admin -t template7-frontend-admin .
-docker run -p 8080:8080 -e BACKEND_URL=http://host.docker.internal:18080 template7-frontend-admin
+docker run -p 8080:8080 -e BACKEND_URL=http://host.docker.internal:8080 template7-frontend-admin
 ```
 
-nginx serves the app with a strict Content-Security-Policy, caches hashed assets for a year, forwards `/api` (and `/admin/v1` in the admin image) to `BACKEND_URL` (default `http://backend:18080`), and answers `/healthz`. In both images, `/chat` streams to `CHATBOT_URL` (e.g. `http://chatbot:8090`). When `CHATBOT_URL` is unset, `/chat` answers 404, so the image still starts where the assistant isn't deployed.
+nginx serves the app with a strict Content-Security-Policy, caches hashed assets for a year, forwards `/api` (and `/admin/v1` in the admin image) to `BACKEND_URL` (default `http://backend:8080`), and answers `/healthz`. In both images, `/chat` streams to `CHATBOT_URL` (e.g. `http://chatbot:8090`). When `CHATBOT_URL` is unset, `/chat` answers 404, so the image still starts where the assistant isn't deployed.

@@ -58,6 +58,9 @@ function RequestList({ kind, status }: { kind: Kind; status: Status }) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["requests", kind] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      // an approval moves money: wallets and their history change
+      void queryClient.invalidateQueries({ queryKey: ["user"] });
+      void queryClient.invalidateQueries({ queryKey: ["walletHistory"] });
     },
   });
 

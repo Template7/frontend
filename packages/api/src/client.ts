@@ -1,9 +1,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import { ApiError, unwrap } from "./errors";
-import type { components, paths } from "./schema";
+import type { paths } from "./schema";
 import type { TokenStore } from "./tokens";
-
-type UserInfo = components["schemas"]["types.HttpUserInfoRespData"];
 
 export interface ApiOptions {
   store: TokenStore;
@@ -18,11 +16,12 @@ export interface Api {
   /** Calls authenticated routes; refreshes the access token when needed. */
   client: Client;
   store: TokenStore;
-  /**
-   * Signs in. With allow, the session is kept only if allow accepts the account (e.g. its
-   * role); otherwise it is ended and the login fails with 403, before anything is stored.
-   */
-  login(username: string, password: string, allow?: (me: UserInfo) => boolean): Promise<void>;
+  /** Signs a user in. The backend refuses the admin here: see loginWithGoogle. */
+  login(username: string, password: string): Promise<void>;
+  /** The OAuth client id to ask Google for an ID token with; "" when not configured. */
+  googleClientId(): Promise<string>;
+  /** Signs the admin in with a Google ID token; the backend checks which account it is. */
+  loginWithGoogle(idToken: string): Promise<void>;
   /** Gets a new access token from the stored refresh token; false when signed out. */
   restore(): Promise<boolean>;
   /** A valid access token (refreshed when needed), or null when signed out. For calls outside client. */
@@ -36,11 +35,12 @@ export function createApi({ store, baseUrl = "", fetch }: ApiOptions): Api {
   const bare = createClient<paths>(opts);
   const client = createClient<paths>(opts);
 
-  // one refresh at a time: each refresh token works only once, and a second use ends the session
+  // one refresh at a time, across tabs too: each refresh token works only once, and a second
+  // use ends the session. The token is read inside the lock, so it is the latest one.
   let refreshing: Promise<string | null> | null = null;
 
   function refresh(): Promise<string | null> {
-    refreshing ??= (async () => {
+    refreshing ??= store.exclusive(async () => {
       const refreshToken = store.refreshToken();
       if (!refreshToken) return null;
       const { data, error, response } = await bare.POST("/api/v1/login/refresh", {
@@ -53,7 +53,7 @@ export function createApi({ store, baseUrl = "", fetch }: ApiOptions): Api {
       if (error !== undefined || !data?.data) throw new ApiError(response.status, error, response.headers);
       store.set(data.data);
       return store.accessToken();
-    })().finally(() => {
+    }).finally(() => {
       refreshing = null;
     });
     return refreshing;
@@ -76,19 +76,18 @@ export function createApi({ store, baseUrl = "", fetch }: ApiOptions): Api {
   return {
     client,
     store,
-    async login(username, password, allow) {
+    async login(username, password) {
       const body = await unwrap(bare.POST("/api/v1/login/native", { body: { username, password } }));
       if (!body.data?.accessToken) throw new ApiError(500, { message: "login response without tokens" });
-      if (allow) {
-        const headers = { Authorization: `Bearer ${body.data.accessToken}` };
-        try {
-          const me = await unwrap(bare.GET("/api/v1/me", { headers }));
-          if (!me.data || !allow(me.data)) throw new ApiError(403, { message: "This account can't sign in here." });
-        } catch (e) {
-          await bare.POST("/api/v1/logout", { headers }).catch(() => {});
-          throw e;
-        }
-      }
+      store.set(body.data);
+    },
+    async googleClientId() {
+      const body = await unwrap(bare.GET("/api/v1/login/google"));
+      return body.data?.clientId ?? "";
+    },
+    async loginWithGoogle(idToken) {
+      const body = await unwrap(bare.POST("/api/v1/login/google", { body: { idToken } }));
+      if (!body.data?.accessToken) throw new ApiError(500, { message: "login response without tokens" });
       store.set(body.data);
     },
     async restore() {

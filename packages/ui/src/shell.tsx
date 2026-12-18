@@ -46,6 +46,41 @@ export function LoginPage({ title, onLogin }: { title: string; onLogin(username:
   );
 }
 
+/** The sign-in page of an app that only takes Google accounts; onLogin leaves for Google. */
+export function GoogleLoginPage({ title, error: initialError, onLogin }: {
+  title: string;
+  /** Why the sign-in that just came back from Google failed. */
+  error?: string;
+  onLogin(): Promise<void>;
+}) {
+  const [error, setError] = useState(initialError);
+  const [busy, setBusy] = useState(false);
+
+  async function start() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await onLogin();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4">
+      <div className="w-full max-w-sm space-y-5 rounded-lg bg-neutral-900 p-8 shadow-sm ring-1 ring-neutral-800">
+        <img src={logoUrl} alt="Template7" className="mx-auto size-28 rounded-lg" />
+        <h1 className="text-center text-lg font-semibold">{title}</h1>
+        {error && <Alert>{error}</Alert>}
+        <Button className="w-full" onClick={start} disabled={busy} autoFocus>
+          {busy ? "Opening Google…" : "Sign in with Google"}
+        </Button>
+      </div>
+    </main>
+  );
+}
+
 export function AppShell({ title, nav, user, onLogout, children }: {
   title: string;
   nav: ReactNode;

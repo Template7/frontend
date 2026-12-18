@@ -68,10 +68,11 @@ Calls go through `api.client` (an [openapi-fetch](https://openapi-ts.dev/openapi
 ### Sessions
 
 - The access token (10 minutes) is kept in memory only, and refreshed shortly before it expires.
-- The refresh token is kept in `sessionStorage`, so a reload of the tab stays signed in, but a new tab asks to sign in again.
-- Refreshes are made one at a time: each refresh token works once, and the backend ends the session if one is reused.
+- The user app keeps the refresh token in `sessionStorage`: a reload of the tab stays signed in, but a new tab asks to sign in again.
+- The admin app keeps it in `localStorage`: all tabs share one session, also after the browser is closed and reopened, until it expires. Signing out in one tab signs out all of them.
+- Refreshes are made one at a time, across tabs too: each refresh token works once, and the backend ends the session if one is reused.
 - Any 401 from the backend (logout elsewhere, blocked, deleted) signs the app out.
-- The admin app checks the role before storing the session, so a non-admin is refused at sign-in. The backend's RBAC still guards every admin route.
+- The admin app signs in with Google only, by redirect; no Google script runs in the app. The backend checks the ID token and accepts only the Google accounts in its `auth.google.adminEmails`. For this to work, the OAuth client must list the admin app's address with a trailing slash (in development `http://localhost:5181/`) as an authorized redirect URI.
 
 **Planned:** move the refresh token to an `httpOnly` cookie set by the backend, so script injected into the page can't read it.
 

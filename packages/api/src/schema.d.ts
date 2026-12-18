@@ -1065,6 +1065,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/login/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google sign-in settings
+         * @description The OAuth client id the admin app asks Google for an ID token with; empty when not configured.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["types.HttpGoogleLoginConfigResp"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Admin login with Google
+         * @description Signs in as the admin with a Google ID token. Only the configured Google accounts are accepted,
+         *     and each ID token works once.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Request */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["types.HttpGoogleLoginReq"];
+                };
+            };
+            responses: {
+                /** @description Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["types.HttpLoginResp"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["types.HttpRespError"];
+                    };
+                };
+                /** @description invalid, expired or already used ID token, or not configured */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["types.HttpRespError"];
+                    };
+                };
+                /** @description not one of the admin's Google accounts */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["types.HttpRespError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["types.HttpRespError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/login/native": {
         parameters: {
             query?: never;
@@ -1074,7 +1178,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Native login */
+        /**
+         * Native login
+         * @description For users. The admin is refused (401) and signs in with Google instead.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2414,6 +2521,29 @@ export interface components {
             message?: string;
             /** @example b8974256-1f17-477f-8638-c7ebbac656d7 */
             requestId?: string;
+        };
+        "types.HttpGoogleLoginConfigData": {
+            /**
+             * @description ClientId is empty when Google sign-in isn't configured.
+             * @example 1234567890-abc.apps.googleusercontent.com
+             */
+            clientId?: string;
+        };
+        "types.HttpGoogleLoginConfigResp": {
+            /** @example 3000 */
+            code?: number;
+            data?: components["schemas"]["types.HttpGoogleLoginConfigData"];
+            /** @example ok */
+            message?: string;
+            /** @example b8974256-1f17-477f-8638-c7ebbac656d7 */
+            requestId?: string;
+        };
+        "types.HttpGoogleLoginReq": {
+            /**
+             * @description IdToken is the Google ID token (a JWT) issued to the client id from GET /api/v1/login/google.
+             * @example eyJhbGciOiJSUzI1NiIsImtpZCI6...
+             */
+            idToken: string;
         };
         "types.HttpListUsersResp": {
             /** @example 3000 */

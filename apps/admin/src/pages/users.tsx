@@ -1,5 +1,5 @@
 import { errorMessage, unwrap, type AdminUser } from "@t7/api";
-import { Alert, Badge, Button, Card, Empty, Field, formatTime, formFields, Input, Loadable, LoadMore, PageTitle, Select, Table, Td } from "@t7/ui";
+import { Alert, Badge, Button, Card, Empty, Field, formatTime, formFields, Input, Loadable, LoadMore, PageTitle, Select, StatusBadge, Table, Td } from "@t7/ui";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -69,7 +69,8 @@ export function UsersPage() {
                   <Td className="text-neutral-400">{u.email}</Td>
                   <Td>{u.role === "admin" ? <Badge tone="blue">admin</Badge> : u.role}</Td>
                   <Td>
-                    <Select
+                    {/* the admin account can't be blocked or deleted: the backend refuses it */}
+                    {u.role === "admin" ? <StatusBadge status={u.status} /> : <Select
                       aria-label={`Status of ${u.username}`}
                       value={u.status}
                       disabled={setStatus.isPending}
@@ -83,7 +84,7 @@ export function UsersPage() {
                       <option value="activated">activated</option>
                       <option value="initialized">initialized</option>
                       <option value="blocked">blocked</option>
-                    </Select>
+                    </Select>}
                   </Td>
                   <Td className="text-neutral-400">{formatTime(u.createdAt)}</Td>
                   <Td className="space-x-2 text-right">
@@ -92,14 +93,14 @@ export function UsersPage() {
                         New activation code
                       </Button>
                     )}
-                    <Button
+                    {u.role !== "admin" && <Button
                       size="sm"
                       variant="dangerGhost"
                       disabled={remove.isPending}
                       onClick={() => confirm(`Delete ${u.username}? Only a user with no money can be deleted.`) && remove.mutate(u.userId ?? "")}
                     >
                       Delete
-                    </Button>
+                    </Button>}
                   </Td>
                 </tr>
               ))}
